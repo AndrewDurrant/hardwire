@@ -20,7 +20,24 @@ export interface Settings {
   indent: 0 | 1
   cStrict: 0 | 1
   kb: 0 | 1
+  /** sound on/off; off by default */
+  sound: 0 | 1
+  sStyle: SoundStyle
+  /** master volume 0–1 */
+  vol: number
+  missSnd: 0 | 1
+  /** soft tick in the last five seconds of a timed test */
+  cdTick: 0 | 1
+  click: 0 | 1
+  /** click-track tempo multiplier */
+  clickAdj: 0.9 | 1 | 1.1
+  amb: Ambient
+  /** background layer volume 0–1 */
+  ambVol: number
 }
+
+export type SoundStyle = 'soft' | 'melodic' | 'machine'
+export type Ambient = 'off' | 'pink' | 'brown' | 'alpha'
 
 export const DEFAULT_SETTINGS: Settings = {
   lStrict: 1,
@@ -35,6 +52,15 @@ export const DEFAULT_SETTINGS: Settings = {
   indent: 1,
   cStrict: 0,
   kb: 1,
+  sound: 0,
+  sStyle: 'soft',
+  vol: 0.6,
+  missSnd: 1,
+  cdTick: 1,
+  click: 0,
+  clickAdj: 1,
+  amb: 'off',
+  ambVol: 0.25,
 }
 
 /** Per-key counters. n: attempts, m: misses, h: timed hits, t: total ms of timed hits. */

@@ -11,7 +11,8 @@ Built with Vue 3, TypeScript, Vite, Pinia and Tailwind CSS v4. Progress is store
 ```sh
 npm install
 npm run dev        # http://localhost:5173
-npm test           # Vitest: text generation, analysis, engine, IndexedDB persistence
+npm test           # Vitest: logic, stores, components, audio, IndexedDB persistence
+npm run check      # format, lint, types and tests, as CI runs them
 npm run build      # type-check + static build in dist/
 ```
 
@@ -29,6 +30,14 @@ npm run build      # type-check + static build in dist/
 | `src/components/`, `src/views/` | UI                                                                        |
 
 The `lib/` functions are pure and take state as arguments, so they're unit-tested without a DOM.
+
+## Sound
+
+Off by default; the speaker button in the header turns it on. Everything is synthesized with the Web Audio API (no audio files) and designed for sensory comfort: soft attacks, a 5 kHz low-pass and a limiter on the output, no punishing error sounds, and per-sound controls.
+
+- **Soft**: muted key thocks. **Melodic**: each finger plays its own note of A minor pentatonic, left hand panned left and right hand right. **Machine**: industrial ticks with a kick drum on every word, harder on every fourth (four on the floor).
+- **Click track**: a metronome at your speed, two keystrokes per beat (50 wpm = 125 BPM).
+- **Background**: pink or brown noise, or an experimental 10 Hz alpha binaural beat, each with an honest note about the evidence.
 
 ## Deploying
 

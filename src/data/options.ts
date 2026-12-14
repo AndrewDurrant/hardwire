@@ -122,3 +122,66 @@ export const KEYBOARD_OPTION: OptionGroup = {
 
 /** Settings that only change presentation; changing them shouldn't restart the run. */
 export const DISPLAY_ONLY: ReadonlySet<keyof Settings> = new Set<keyof Settings>(['kb'])
+
+export const SOUND_OPTIONS: OptionGroup[] = [
+  {
+    key: 'sStyle',
+    label: 'Sound',
+    values: [
+      ['soft', 'Soft'],
+      ['melodic', 'Melodic'],
+      ['machine', 'Machine'],
+    ],
+  },
+  {
+    key: 'missSnd',
+    label: 'Mistake sound',
+    values: [
+      [1, 'On'],
+      [0, 'Off'],
+    ],
+  },
+  {
+    key: 'cdTick',
+    label: 'Countdown',
+    values: [
+      [1, 'On'],
+      [0, 'Off'],
+    ],
+  },
+  {
+    key: 'click',
+    label: 'Click track',
+    values: [
+      [0, 'Off'],
+      [1, 'On'],
+    ],
+  },
+  {
+    key: 'clickAdj',
+    label: 'Tempo',
+    values: [
+      [0.9, '−10%'],
+      [1, 'Match'],
+      [1.1, '+10%'],
+    ],
+  },
+  {
+    key: 'amb',
+    label: 'Background',
+    values: [
+      ['off', 'Off'],
+      ['pink', 'Pink noise'],
+      ['brown', 'Brown noise'],
+      ['alpha', 'Alpha binaural'],
+    ],
+  },
+]
+
+/** Honest one-liners shown under the background choice. */
+export const AMBIENT_NOTES: Record<'pink' | 'brown' | 'alpha', string> = {
+  pink: 'Pink noise. In studies it gave a small attention boost to some people with ADHD and a small dip to others. Try it and see.',
+  brown: 'Brown noise. Deeper and softer than pink, and popular for focus, but not yet studied.',
+  alpha:
+    'Experimental: a 10 Hz binaural beat (200 Hz left, 210 Hz right). Needs headphones. Evidence that it changes brainwaves is mixed.',
+}

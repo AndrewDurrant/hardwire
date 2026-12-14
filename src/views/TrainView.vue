@@ -7,6 +7,7 @@ import { DISPLAY_ONLY, KEYBOARD_OPTION, MODE_OPTIONS } from '@/data/options'
 import { nextLesson } from '@/lib/analysis'
 import { usePageTyping } from '@/composables/useTypingInput'
 import OptionBar from '@/components/OptionBar.vue'
+import SoundPanel from '@/components/SoundPanel.vue'
 import RunIntro from '@/components/RunIntro.vue'
 import RunHud from '@/components/RunHud.vue'
 import TypingStage from '@/components/TypingStage.vue'
@@ -46,6 +47,7 @@ usePageTyping(focusStage)
 <template>
   <main class="wrap pt-4 pb-7">
     <OptionBar :groups="groups" :settings="progress.settings" @change="onOption" />
+    <SoundPanel v-if="progress.settings.sound" />
     <RunIntro />
     <RunHud />
     <TypingStage ref="stage" />

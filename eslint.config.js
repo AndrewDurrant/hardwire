@@ -13,6 +13,8 @@ export default defineConfigWithVueTs(
       'vue/multi-word-component-names': 'off',
       // The hidden textarea is labelled with aria-label; this rule wants a <label>.
       'vuejs-accessibility/form-control-has-label': 'off',
+      // A label may wrap its control or point at it with for/id; either is valid HTML.
+      'vuejs-accessibility/label-has-for': ['error', { required: { some: ['nesting', 'id'] } }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },

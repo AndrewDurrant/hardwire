@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useProgressStore } from '@/stores/progress'
 import { TIERS } from '@/lib/analysis'
 import { avg } from '@/lib/util'
+import SoundToggle from './SoundToggle.vue'
 
 const progress = useProgressStore()
 
@@ -45,16 +46,19 @@ const level = computed(() => {
           <span>{{ level.label }}</span>
         </div>
       </div>
-      <nav class="flex flex-wrap gap-0.5 pr-4.5" aria-label="Modes">
-        <RouterLink
-          v-for="[to, label] in NAV"
-          :key="to"
-          :to="to"
-          class="min-h-[46px] px-4 pt-2.5 pb-3.5 text-base font-bold hover:bg-y-ink/10 aria-[current=page]:clip-tab aria-[current=page]:bg-y-ink aria-[current=page]:text-y"
-        >
-          {{ label }}
-        </RouterLink>
-      </nav>
+      <div class="flex items-end gap-1 pr-4.5">
+        <nav class="flex flex-wrap gap-0.5" aria-label="Modes">
+          <RouterLink
+            v-for="[to, label] in NAV"
+            :key="to"
+            :to="to"
+            class="min-h-[46px] px-4 pt-2.5 pb-3.5 text-base font-bold hover:bg-y-ink/10 aria-[current=page]:clip-tab aria-[current=page]:bg-y-ink aria-[current=page]:text-y"
+          >
+            {{ label }}
+          </RouterLink>
+        </nav>
+        <SoundToggle class="mb-0.5" />
+      </div>
     </div>
   </header>
 </template>
