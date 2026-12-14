@@ -42,7 +42,32 @@ function pseudo(chars: string[], fresh: string[]) {
   return s
 }
 
-const SYMBOL_BITS = ['fn(x)', 'arr[i]', '{ a, b }', 'a = b', 'x <= y', 'a >= b', 'map[k]', 'f(a, b)', '() => {}', '[1, 2, 3]', '<div>', '</div>', 'obj{}', 'ok == true', 'x != y', 'if (a) {', '}', 'list[0]', '<T>', 'a + b', '(x)', '{}', '[]', '<a>']
+const SYMBOL_BITS = [
+  'fn(x)',
+  'arr[i]',
+  '{ a, b }',
+  'a = b',
+  'x <= y',
+  'a >= b',
+  'map[k]',
+  'f(a, b)',
+  '() => {}',
+  '[1, 2, 3]',
+  '<div>',
+  '</div>',
+  'obj{}',
+  'ok == true',
+  'x != y',
+  'if (a) {',
+  '}',
+  'list[0]',
+  '<T>',
+  'a + b',
+  '(x)',
+  '{}',
+  '[]',
+  '<a>',
+]
 const CONTRACTIONS = ["don't", "it's", "can't", "I'm", "we're", "isn't", "you'll"]
 
 /**
@@ -58,7 +83,11 @@ export function lessonText(i: number): string {
     len += w.length + 1
   }
   if (!L.x) {
-    const known = [...LESSONS.slice(0, i + 1).map((l) => l.k).join('')]
+    const known = [
+      ...LESSONS.slice(0, i + 1)
+        .map((l) => l.k)
+        .join(''),
+    ]
     const allowed = new Set(known)
     const fresh = [...L.k]
     const pool = WORDS.filter((w) => [...w].every((c) => allowed.has(c)))
@@ -66,7 +95,13 @@ export function lessonText(i: number): string {
     for (const c of fresh) push(c + c + c)
     while (len < 170) {
       if (pool.length >= 8 && Math.random() < 0.6) push(hot.length && Math.random() < 0.6 ? pick(hot) : pick(pool))
-      else push(pseudo(known.filter((c) => /[a-z]/.test(c) || Math.random() < 0.3), fresh))
+      else
+        push(
+          pseudo(
+            known.filter((c) => /[a-z]/.test(c) || Math.random() < 0.3),
+            fresh,
+          ),
+        )
     }
     return out.join(' ')
   }
@@ -75,8 +110,13 @@ export function lessonText(i: number): string {
     if (L.x === 'caps') push(Math.random() < 0.55 ? capitalize(w()) : w())
     else if (L.x === 'punc') {
       const a = w()
-      push([a + '?', a + '!', a + ':', "'" + a + "'", '"' + a + '"', a + '-' + w(), pick(CONTRACTIONS), a + ',', a][rnd(9)])
-    } else if (L.x === 'num') push(Math.random() < 0.5 ? String(rnd(10000)) : Math.random() < 0.5 ? w() : String(1990 + rnd(40)))
+      push(
+        [a + '?', a + '!', a + ':', "'" + a + "'", '"' + a + '"', a + '-' + w(), pick(CONTRACTIONS), a + ',', a][
+          rnd(9)
+        ],
+      )
+    } else if (L.x === 'num')
+      push(Math.random() < 0.5 ? String(rnd(10000)) : Math.random() < 0.5 ? w() : String(1990 + rnd(40)))
     else push(pick(SYMBOL_BITS) + ' ' + w())
   }
   return out.join(' ')
@@ -96,7 +136,8 @@ function roulette(scored: [string, number][]) {
 export function practiceText(p: Profile, sessions: readonly Session[]): string {
   const st = p.set
   const n = st.prLen
-  const ext: Extras = st.prExt === 'auto' ? (['none', 'caps', 'all', 'all', 'all'] as const)[tierIdx(sessions)] : st.prExt
+  const ext: Extras =
+    st.prExt === 'auto' ? (['none', 'caps', 'all', 'all', 'all'] as const)[tierIdx(sessions)] : st.prExt
   const ws: string[] = []
   if (st.prFocus === 'weak') {
     const wt = keyWeights(p.keys)
@@ -127,7 +168,11 @@ export function testChunk(src: 'words' | 'prose', ext: Extras): string {
   if (src === 'prose') {
     if (!proseQueue.length) proseQueue = [...PROSE].sort(() => Math.random() - 0.5)
     let t = proseQueue.pop()!
-    if (ext === 'none') t = t.toLowerCase().replace(/[^a-z ]/g, '').replace(/ +/g, ' ')
+    if (ext === 'none')
+      t = t
+        .toLowerCase()
+        .replace(/[^a-z ]/g, '')
+        .replace(/ +/g, ' ')
     else if (ext === 'caps') t = t.replace(/[^A-Za-z ]/g, '').replace(/ +/g, ' ')
     return t
   }
@@ -136,10 +181,7 @@ export function testChunk(src: 'words' | 'prose', ext: Extras): string {
   return decorate(ws, ext)
 }
 
-/** Cycle through a language's snippets in order. Mutates p.ci. */
-export function nextSnippet(p: Profile, lang: Lang) {
-  const list = CODE[lang]
-  const i = ((p.ci[lang] ?? -1) + 1) % list.length
-  p.ci[lang] = i
-  return { ...list[i], lang }
+/** Index of the snippet after `current` for a language, wrapping around. */
+export function nextSnippetIndex(lang: Lang, current: number | undefined) {
+  return ((current ?? -1) + 1) % CODE[lang].length
 }

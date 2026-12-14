@@ -35,8 +35,27 @@ for (const [keys, f] of columns) for (const c of keys) FINGER[c] = f
 
 /** Shifted character → the unshifted key it lives on (US layout). */
 export const SHIFTED: Record<string, string> = {
-  '~': '`', '!': '1', '@': '2', '#': '3', $: '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
-  _: '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
+  '~': '`',
+  '!': '1',
+  '@': '2',
+  '#': '3',
+  $: '4',
+  '%': '5',
+  '^': '6',
+  '&': '7',
+  '*': '8',
+  '(': '9',
+  ')': '0',
+  _: '-',
+  '+': '=',
+  '{': '[',
+  '}': ']',
+  '|': '\\',
+  ':': ';',
+  '"': "'",
+  '<': ',',
+  '>': '.',
+  '?': '/',
 }
 
 export interface KeyCap {
@@ -72,6 +91,14 @@ export function fingerHint(ch: string) {
   const finger = FINGER[k] ?? 'th'
   const shiftId = finger[0] === 'l' ? 'rs' : 'ls'
   const name =
-    k === 'space' ? 'Space' : k === 'enter' ? 'Enter' : k === 'tab' ? 'Tab' : ch.toUpperCase() === ch.toLowerCase() ? ch : ch.toUpperCase()
+    k === 'space'
+      ? 'Space'
+      : k === 'enter'
+        ? 'Enter'
+        : k === 'tab'
+          ? 'Tab'
+          : ch.toUpperCase() === ch.toLowerCase()
+            ? ch
+            : ch.toUpperCase()
   return { key: k, shiftKey: shift ? shiftId : null, finger, name }
 }

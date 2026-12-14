@@ -11,12 +11,9 @@ export function useGo() {
   const run = useRunStore()
   return (a: Action) => {
     if (a.settings) progress.setSettings(a.settings)
-    if (a.lesson != null) {
-      progress.profile.cur = a.lesson
-      progress.saveProfile()
-    }
+    if (a.lesson != null) progress.pickLesson(a.lesson)
     const path = '/' + a.mode
     if (route.path === path) run.newRound(a.mode)
-    else router.push(path)
+    else void router.push(path)
   }
 }

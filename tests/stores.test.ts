@@ -17,13 +17,13 @@ describe('run engine', () => {
     const progress = useProgressStore()
     await progress.load()
     const run = useRunStore()
-    run.newRound('practice')
-    progress.profile.set.prExt = 'none'
+    progress.setSettings({ prExt: 'none' })
     run.newRound('practice')
     const text = run.target
     let t = 0
     vi.spyOn(performance, 'now').mockImplementation(() => (t += 100))
     for (const c of text) run.type(c)
+    vi.restoreAllMocks()
     expect(run.done).toBe(true)
     expect(run.result!.acc).toBe(100)
     expect(run.result!.e).toBe(0)
@@ -31,13 +31,12 @@ describe('run engine', () => {
     expect(run.result!.wpm).toBe(120)
     expect(progress.sessions).toHaveLength(1)
     expect(Object.keys(progress.profile.keys).length).toBeGreaterThan(3)
-    vi.restoreAllMocks()
   })
 
   it('in strict mode, a wrong key does not advance', async () => {
     const progress = useProgressStore()
     await progress.load()
-    progress.profile.set.prStrict = 1
+    progress.setSettings({ prStrict: 1 })
     const run = useRunStore()
     run.newRound('practice')
     const first = run.target[0]
@@ -52,7 +51,7 @@ describe('run engine', () => {
   it('backspace undoes marks, and skipped indentation with them', async () => {
     const progress = useProgressStore()
     await progress.load()
-    progress.profile.set.lang = 'go'
+    progress.setSettings({ lang: 'go' })
     const run = useRunStore()
     run.newRound('code')
     const nl = run.target.indexOf('\n\t')
@@ -78,13 +77,57 @@ describe('run engine', () => {
   })
 })
 
+describe('run events', () => {
+  it('emits start, key, and finish in order', async () => {
+    const progress = useProgressStore()
+    await progress.load()
+    progress.setSettings({ prExt: 'none', prStrict: 1 })
+    const run = useRunStore()
+    run.newRound('practice')
+    const events: string[] = []
+    const off = run.onEvent((e) =>
+      events.push(e.type === 'key' ? `key:${e.ok ? 'ok' : e.rejected ? 'rej' : 'bad'}` : e.type),
+    )
+    run.type('#')
+    for (const c of run.target) run.type(c)
+    off()
+    expect(events[0]).toBe('start')
+    expect(events[1]).toBe('key:rej')
+    expect(events.at(-1)).toBe('finish')
+    expect(events.filter((e) => e === 'key:ok')).toHaveLength(run.target.length)
+  })
+
+  it('pins and completes lessons through actions', async () => {
+    const progress = useProgressStore()
+    await progress.load()
+    progress.pickLesson(4)
+    const run = useRunStore()
+    run.newRound('learn')
+    expect(run.meta.lesson).toBe(4)
+    progress.completeLesson(4, 2)
+    expect(progress.profile.lessons[4]).toBe(2)
+    expect(progress.profile.cur).toBeNull()
+    progress.completeLesson(4, 1)
+    expect(progress.profile.lessons[4]).toBe(2)
+  })
+
+  it('cycles code snippets per language', async () => {
+    const progress = useProgressStore()
+    await progress.load()
+    const a = progress.takeSnippet('py')
+    const b = progress.takeSnippet('py')
+    expect(a.n).not.toBe(b.n)
+    expect(progress.profile.ci.py).toBe(1)
+  })
+})
+
 describe('persistence', () => {
   it('saves sessions and profile to IndexedDB and loads them back', async () => {
     const a = useProgressStore()
     await a.load()
     a.setSettings({ tDur: 60 })
-    a.profile.lessons[0] = 2
-    a.addSession({ id: 's1', t: 1, m: 'test', sub: '', wpm: 40, raw: 41, acc: 98, dur: 30, n: 100, e: 2, miss: [] })
+    a.completeLesson(0, 2)
+    a.recordRun({ id: 's1', t: 1, m: 'test', sub: '', wpm: 40, raw: 41, acc: 98, dur: 30, n: 100, e: 2, miss: [] }, [])
     await flush()
 
     setActivePinia(createPinia())
@@ -110,7 +153,7 @@ describe('persistence', () => {
     const p = useProgressStore()
     await p.load()
     p.setSettings({ lang: 'py' })
-    p.addSession({ id: 'y', t: 5, m: 'test', sub: '', wpm: 30, raw: 30, acc: 95, dur: 30, n: 80, e: 4, miss: [] })
+    p.recordRun({ id: 'y', t: 5, m: 'test', sub: '', wpm: 30, raw: 30, acc: 95, dur: 30, n: 80, e: 4, miss: [] }, [])
     await p.reset()
     setActivePinia(createPinia())
     const q = useProgressStore()

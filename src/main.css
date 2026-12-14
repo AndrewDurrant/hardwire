@@ -93,9 +93,23 @@
     @apply mb-2.5 text-xl font-bold leading-tight;
   }
   /* finger colours: --fc is read by keys, legend swatches and bars */
-  .f-lp, .f-rp { --fc: var(--color-m); }
-  .f-lr, .f-rr { --fc: var(--color-v); }
-  .f-lm, .f-rm { --fc: var(--color-c); }
-  .f-li, .f-ri { --fc: var(--color-y); }
-  .f-th { --fc: #9aa0b4; }
+  .f-lp,
+  .f-rp {
+    --fc: var(--color-m);
+  }
+  .f-lr,
+  .f-rr {
+    --fc: var(--color-v);
+  }
+  .f-lm,
+  .f-rm {
+    --fc: var(--color-c);
+  }
+  .f-li,
+  .f-ri {
+    --fc: var(--color-y);
+  }
+  .f-th {
+    --fc: #9aa0b4;
+  }
 }

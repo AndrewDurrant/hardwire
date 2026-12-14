@@ -9,7 +9,9 @@ defineEmits<{ again: []; next: [] }>()
 </script>
 
 <template>
-  <div class="absolute inset-0 flex flex-wrap content-center gap-x-8 gap-y-3 overflow-auto bg-bg/96 px-[clamp(16px,3vw,32px)] py-5">
+  <div
+    class="absolute inset-0 flex flex-wrap content-center gap-x-8 gap-y-3 overflow-auto bg-bg/96 px-[clamp(16px,3vw,32px)] py-5"
+  >
     <div>
       <b class="block text-[clamp(56px,9vw,96px)] leading-[.9] font-bold text-y">{{ s.wpm }}</b>
       <span class="text-mute">words per minute</span>

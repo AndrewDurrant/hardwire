@@ -21,9 +21,7 @@ defineEmits<{ pick: [i: number] }>()
         @click="$emit('pick', i)"
       >
         <span class="font-mono text-lg leading-tight font-semibold break-all text-ink">{{ lessonLabel(L) }}</span>
-        <span class="text-sm text-mute">
-          {{ L.n }}<span v-if="i === next" class="text-c"> · next</span>
-        </span>
+        <span class="text-sm text-mute"> {{ L.n }}<span v-if="i === next" class="text-c"> · next</span> </span>
         <span class="mt-auto text-[15px] tracking-[2px] text-y" :aria-label="`${stars[i] ?? 0} of 3 stars`">
           {{ '★'.repeat(stars[i] ?? 0) }}<span class="text-dim">{{ '★'.repeat(3 - (stars[i] ?? 0)) }}</span>
         </span>

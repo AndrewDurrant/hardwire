@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRunStore } from '@/stores/run'
 import { useGo } from '@/composables/useGo'
+import { useTypingInput } from '@/composables/useTypingInput'
 import ResultsPanel from './ResultsPanel.vue'
 
 const run = useRunStore()
@@ -46,66 +47,25 @@ watch(
   { flush: 'post' },
 )
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    run.newRound()
-    return
-  }
-  if (run.done) {
-    e.preventDefault()
-    if (e.key === 'Enter') goNext()
-    return
-  }
-  if (e.key === 'Tab') {
-    e.preventDefault()
-    run.typeTab()
-    return
-  }
-  if (e.key === 'Backspace') {
-    e.preventDefault()
-    run.back(e.ctrlKey || e.altKey || e.metaKey)
-    return
-  }
-  if (e.key === 'Enter') {
-    e.preventDefault()
-    if (run.code) run.type('\n')
-  }
-}
-
-function onBeforeInput(e: InputEvent) {
-  e.preventDefault()
-  if (run.done) return
-  const t = e.inputType
-  if (t === 'insertText' && e.data) for (const c of e.data) run.type(c)
-  else if (t === 'insertLineBreak' || t === 'insertParagraph') {
-    if (run.code) run.type('\n')
-  } else if (t === 'deleteContentBackward') run.back(false)
-  else if (t === 'deleteWordBackward') run.back(true)
-}
-
-// Fallback for IMEs and mobile keyboards that ignore preventDefault on beforeinput.
-// The textarea holds one space so Backspace always has something to delete.
-function onInput() {
-  const el = cap.value!
-  if (el.value === ' ') return
-  if (el.value.length > 1 && !run.done) for (const c of el.value.slice(1)) run.type(c)
-  el.value = ' '
-}
-
+const input = useTypingInput(cap, { onNext: goNext })
 function onFocus() {
   focused.value = true
-  cap.value!.value = ' '
+  input.onFocus()
 }
 </script>
 
 <template>
+  <!-- Clicking anywhere on the panel focuses the textarea; keyboard users reach the textarea directly. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div
     ref="stage"
     class="clip-panel relative cursor-text border border-line bg-pan px-[clamp(16px,3vw,32px)] py-5.5"
     @click="focus"
   >
-    <div class="absolute top-0 left-0 h-[3px] bg-c transition-[width] duration-150" :style="{ width: run.progressPct + '%' }" />
+    <div
+      class="absolute top-0 left-0 h-[3px] bg-c transition-[width] duration-150"
+      :style="{ width: run.progressPct + '%' }"
+    />
     <div ref="txt" class="txt" :class="{ code: run.code }" aria-label="Text to type">
       <span
         v-for="(ch, i) in chars"
@@ -122,9 +82,9 @@ function onFocus() {
       autocapitalize="off"
       spellcheck="false"
       aria-label="Typing input"
-      @keydown="onKeydown"
-      @beforeinput="onBeforeInput"
-      @input="onInput"
+      @keydown="input.onKeydown"
+      @beforeinput="input.onBeforeInput"
+      @input="input.onInput"
       @focus="onFocus"
       @blur="focused = false"
     />

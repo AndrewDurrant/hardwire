@@ -26,7 +26,13 @@ const chart = computed(() => {
   for (let v = 0; v <= mx; v += mx > 60 ? 20 : 10) grid.push({ v, y: y(v) })
   const rolling = d.map((_, i) => avg(d.slice(Math.max(0, i - 4), i + 1).map((q) => q.wpm)))
   const path = rolling.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('')
-  const dots = d.map((s, i) => ({ id: s.id, cx: x(i), cy: y(s.wpm), fill: MODE_COLOR[s.m], title: `${s.wpm} wpm, ${s.acc}%` }))
+  const dots = d.map((s, i) => ({
+    id: s.id,
+    cx: x(i),
+    cy: y(s.wpm),
+    fill: MODE_COLOR[s.m],
+    title: `${s.wpm} wpm, ${s.acc}%`,
+  }))
   return { W, grid, path, dots }
 })
 </script>

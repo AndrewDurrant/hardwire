@@ -26,7 +26,10 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 
 export async function loadAll(): Promise<{ profile: Profile | undefined; sessions: Session[] }> {
   const d = await db()
-  const [profile, sessions] = await Promise.all([d.get('profile', PROFILE_KEY), d.getAllFromIndex('sessions', 'byTime')])
+  const [profile, sessions] = await Promise.all([
+    d.get('profile', PROFILE_KEY),
+    d.getAllFromIndex('sessions', 'byTime'),
+  ])
   return { profile, sessions }
 }
 
@@ -46,6 +49,6 @@ export async function clearAll() {
 
 /** For tests: drop the cached connection. */
 export function _resetConnection() {
-  dbp?.then((d) => d.close())
+  void dbp?.then((d) => d.close())
   dbp = null
 }

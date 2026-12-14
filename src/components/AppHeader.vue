@@ -39,7 +39,9 @@ const level = computed(() => {
           {{ level ? level.text : 'Unranked. Take the calibration run to set your level.' }}
         </p>
         <div v-if="level" class="mt-2 flex items-center gap-2.5 text-sm font-semibold">
-          <i class="block h-2 w-40 bg-y-ink/20"><b class="block h-full bg-y-ink" :style="{ width: level.pct + '%' }" /></i>
+          <i class="block h-2 w-40 bg-y-ink/20"
+            ><b class="block h-full bg-y-ink" :style="{ width: level.pct + '%' }"
+          /></i>
           <span>{{ level.label }}</span>
         </div>
       </div>

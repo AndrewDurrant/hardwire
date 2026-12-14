@@ -3,10 +3,10 @@ import { computed, ref, shallowRef } from 'vue'
 import type { Mode, Session, Stroke } from '@/types'
 import type { Lang } from '@/data/code'
 import { LESSONS, lessonTarget } from '@/data/lessons'
-import { lessonText, nextSnippet, practiceText, testChunk } from '@/lib/textgen'
-import { mergeLog, nextLesson } from '@/lib/analysis'
+import { lessonText, practiceText, testChunk } from '@/lib/textgen'
+import { nextLesson } from '@/lib/analysis'
+import { buildSession, lessonStars } from '@/lib/scoring'
 import type { Recommendation } from '@/lib/recommend'
-import { rnd, round1 } from '@/lib/util'
 import { useProgressStore } from './progress'
 
 /** Per-character state. 'au' marks indentation that was auto-skipped. */
@@ -23,6 +23,14 @@ export interface Verdict {
   stars: number
   text: string
 }
+
+/** What happened during a run, for listeners such as sound. Not reactive state. */
+export type RunEvent =
+  | { type: 'round' }
+  | { type: 'start' }
+  | { type: 'key'; expected: string; ok: boolean; rejected: boolean }
+  | { type: 'countdown'; left: number }
+  | { type: 'finish'; result: Session; verdict: Verdict | null; kept: boolean }
 
 /** The run in progress: target text, what's been typed, timing and the result. */
 export const useRunStore = defineStore('run', () => {
@@ -53,24 +61,28 @@ export const useRunStore = defineStore('run', () => {
   // Not reactive: written on every key, read only at the end.
   let log: Stroke[] = []
   let lastAt = 0
+  let lastCountdown = 0
   let more: (() => string) | null = null
   let timer: ReturnType<typeof setInterval> | undefined
   let flashTimer: ReturnType<typeof setTimeout> | undefined
+  const listeners = new Set<(e: RunEvent) => void>()
+
+  /** Subscribe to run events. Returns an unsubscribe function. */
+  function onEvent(fn: (e: RunEvent) => void) {
+    listeners.add(fn)
+    return () => listeners.delete(fn)
+  }
+  const emit = (e: RunEvent) => listeners.forEach((fn) => fn(e))
 
   const correct = computed(() => marks.value.reduce((n, m) => n + (m === 'ok' ? 1 : 0), 0))
   const autoCount = computed(() => marks.value.reduce((n, m) => n + (m === 'ok au' ? 1 : 0), 0))
   const elapsed = computed(() => (startedAt.value ? now.value - startedAt.value : 0))
   const wpm = computed(() => (elapsed.value > 1500 ? correct.value / 5 / (elapsed.value / 60000) : 0))
   const accuracy = computed(() => (total.value ? ((total.value - errs.value) / total.value) * 100 : 100))
-  const progressPct = computed(() =>
-    timed.value
-      ? startedAt.value
-        ? Math.min(100, elapsed.value / 10 / timed.value)
-        : 0
-      : target.value.length
-        ? (pos.value / target.value.length) * 100
-        : 0,
-  )
+  const progressPct = computed(() => {
+    if (timed.value) return startedAt.value ? Math.min(100, elapsed.value / 10 / timed.value) : 0
+    return target.value.length ? (pos.value / target.value.length) * 100 : 0
+  })
   const nextChar = computed(() => (done.value ? undefined : target.value[pos.value]))
 
   function stop() {
@@ -87,7 +99,7 @@ export const useRunStore = defineStore('run', () => {
     stop()
     mode.value = m
     const p = progress.profile
-    const st = p.set
+    const st = progress.settings
     pos.value = 0
     startedAt.value = 0
     now.value = 0
@@ -104,8 +116,8 @@ export const useRunStore = defineStore('run', () => {
     nextUp.value = null
     log = []
     lastAt = 0
+    lastCountdown = 0
     more = null
-    round.value++
 
     if (m === 'learn') {
       const i = p.cur ?? nextLesson(p.lessons) ?? LESSONS.length - 1
@@ -121,13 +133,14 @@ export const useRunStore = defineStore('run', () => {
       timed.value = st.tDur
       more = chunk
     } else {
-      const sn = nextSnippet(p, st.lang)
-      progress.saveProfile()
+      const sn = progress.takeSnippet(st.lang)
       load(sn.c)
       code.value = true
       strict.value = !!st.cStrict
       meta.value = { lang: sn.lang, name: sn.n }
     }
+    round.value++
+    emit({ type: 'round' })
   }
 
   function autoIndent() {
@@ -139,7 +152,14 @@ export const useRunStore = defineStore('run', () => {
 
   function tick() {
     now.value = performance.now()
-    if (timed.value && startedAt.value && now.value - startedAt.value >= timed.value * 1000) finish()
+    if (!timed.value || !startedAt.value) return
+    const leftMs = timed.value * 1000 - (now.value - startedAt.value)
+    if (leftMs <= 0) return finish()
+    const left = Math.ceil(leftMs / 1000)
+    if (left <= 5 && left !== lastCountdown) {
+      lastCountdown = left
+      emit({ type: 'countdown', left })
+    }
   }
 
   /** Feed one typed character. Returns whether it matched. */
@@ -149,6 +169,7 @@ export const useRunStore = defineStore('run', () => {
     if (!startedAt.value) {
       startedAt.value = t
       timer = setInterval(tick, 200)
+      emit({ type: 'start' })
     }
     now.value = t
     const i = pos.value
@@ -161,15 +182,17 @@ export const useRunStore = defineStore('run', () => {
     if (!ok) errs.value++
     log.push([exp, ok, dt, i > 0 ? target.value[i - 1] : ''])
 
-    if (ok || !strict.value) {
+    const rejected = !ok && strict.value
+    if (!rejected) {
       marks.value[i] = ok ? 'ok' : 'bad'
       pos.value++
-      if (code.value && progress.profile.set.indent && exp === '\n') autoIndent()
+      if (code.value && progress.settings.indent && exp === '\n') autoIndent()
     } else {
       flash.value = i
       clearTimeout(flashTimer)
       flashTimer = setTimeout(() => (flash.value = -1), 160)
     }
+    emit({ type: 'key', expected: exp, ok, rejected })
 
     if (more && target.value.length - pos.value < 90) {
       const add = ' ' + more()
@@ -183,8 +206,7 @@ export const useRunStore = defineStore('run', () => {
   /** Tab in code mode: type a tab, or up to four spaces of indentation. */
   function typeTab() {
     if (!code.value) return
-    const ex = target.value[pos.value]
-    if (ex === ' ') {
+    if (target.value[pos.value] === ' ') {
       for (let n = 0; n < 4 && target.value[pos.value] === ' '; n++) type(' ')
     } else type('\t')
   }
@@ -205,61 +227,45 @@ export const useRunStore = defineStore('run', () => {
     stop()
     const end = performance.now()
     now.value = end
-    let ms = end - startedAt.value
-    if (timed.value) ms = Math.min(ms, timed.value * 1000)
-    ms = Math.max(ms, 1000)
-    const typed = pos.value - autoCount.value
-    const min = ms / 60000
-    const p = progress.profile
-
-    const missed: Record<string, number> = {}
-    for (const [e, ok] of log)
-      if (!ok) {
-        const k = e === ' ' ? 'space' : e === '\n' ? 'enter' : e
-        missed[k] = (missed[k] ?? 0) + 1
-      }
-
-    const s: Session = {
-      id: 's' + Date.now().toString(36) + rnd(1e4),
-      t: Date.now(),
-      m: mode.value,
-      sub: '',
-      wpm: Math.round(correct.value / 5 / min),
-      raw: Math.round(typed / 5 / min),
-      acc: round1(total.value ? ((total.value - errs.value) / total.value) * 100 : 0),
-      dur: Math.round(ms / 1000),
-      n: typed,
-      e: errs.value,
-      miss: Object.entries(missed)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map((x) => x[0]),
-    }
+    const ms = timed.value ? Math.min(end - startedAt.value, timed.value * 1000) : end - startedAt.value
+    const st = progress.settings
+    const sub =
+      mode.value === 'learn'
+        ? 'L' + meta.value.lesson
+        : mode.value === 'test'
+          ? `${st.tSrc} ${timed.value}s`
+          : mode.value === 'code'
+            ? (meta.value.lang ?? '')
+            : st.prFocus
+    const s = buildSession({
+      mode: mode.value,
+      sub,
+      ms,
+      correct: correct.value,
+      typed: pos.value - autoCount.value,
+      strokes: total.value,
+      errors: errs.value,
+      log,
+    })
 
     let v: Verdict | null = null
-    if (mode.value === 'learn') {
-      const i = meta.value.lesson!
+    if (mode.value === 'learn' && meta.value.lesson != null) {
+      const i = meta.value.lesson
       const tg = lessonTarget(i)
-      s.sub = 'L' + i
-      const stars = s.acc >= 94 && s.wpm >= tg ? (s.acc >= 98 && s.wpm >= tg + 8 ? 3 : s.acc >= 97 ? 2 : 1) : 0
-      if (stars > (p.lessons[i] ?? 0)) p.lessons[i] = stars
+      const stars = lessonStars(s.acc, s.wpm, tg)
+      progress.completeLesson(i, stars)
       v = stars
         ? { pass: true, stars, text: 'Lesson passed' }
         : { pass: false, stars: 0, text: `Not yet: need 94% and ${tg} wpm` }
-      if (stars && p.cur === i) p.cur = null
-    } else if (mode.value === 'test') s.sub = p.set.tSrc + ' ' + timed.value + 's'
-    else if (mode.value === 'code') s.sub = meta.value.lang!
-    else s.sub = p.set.prFocus
+    }
 
-    kept.value = typed >= 10
-    if (kept.value) {
-      mergeLog(p, log)
-      progress.addSession(s)
-    } else progress.saveProfile()
+    kept.value = s.n >= 10
+    if (kept.value) progress.recordRun(s, log)
 
     result.value = s
     verdict.value = v
     nextUp.value = progress.recommendation
+    emit({ type: 'finish', result: s, verdict: v, kept: kept.value })
   }
 
   return {
@@ -284,6 +290,7 @@ export const useRunStore = defineStore('run', () => {
     accuracy,
     progressPct,
     nextChar,
+    onEvent,
     newRound,
     type,
     typeTab,

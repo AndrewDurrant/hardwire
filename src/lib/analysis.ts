@@ -122,8 +122,7 @@ export function mergeLog(p: Pick<Profile, 'keys' | 'bi'>, log: readonly Stroke[]
   }
   const bk = Object.keys(p.bi)
   if (bk.length > 500)
-    bk
-      .sort((a, b) => p.bi[a].h - p.bi[b].h)
+    bk.sort((a, b) => p.bi[a].h - p.bi[b].h)
       .slice(0, bk.length - 500)
       .forEach((k) => delete p.bi[k])
 }

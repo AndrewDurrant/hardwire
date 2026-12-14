@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { Settings } from '@/types'
-
-export type OptionGroup = {
-  [K in keyof Settings]: { key: K; label: string; values: [Settings[K], string][] }
-}[keyof Settings]
+import type { OptionGroup } from '@/data/options'
 
 defineProps<{ groups: OptionGroup[]; settings: Settings }>()
 const emit = defineEmits<{ change: [key: keyof Settings, value: Settings[keyof Settings]] }>()

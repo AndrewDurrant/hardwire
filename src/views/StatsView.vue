@@ -47,7 +47,8 @@ const summary = computed(() => {
 const recent = computed(() => S.value.slice(-15).reverse())
 const detail = (s: Session) =>
   s.m === 'learn' ? (LESSONS[+s.sub.slice(1)]?.n ?? '') : s.m === 'code' ? (LANGS[s.sub as Lang] ?? s.sub) : s.sub
-const when = (t: number) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const when = (t: number) =>
+  new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 // Data card
 const msg = ref('')
@@ -66,7 +67,10 @@ async function copyExport() {
 }
 function downloadExport() {
   const url = URL.createObjectURL(new Blob([json()], { type: 'application/json' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `hardwire-${new Date().toISOString().slice(0, 10)}.json` })
+  const a = Object.assign(document.createElement('a'), {
+    href: url,
+    download: `hardwire-${new Date().toISOString().slice(0, 10)}.json`,
+  })
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -122,7 +126,9 @@ async function onReset() {
           :key="String(label)"
           class="border border-line bg-pan px-4 py-3.5"
         >
-          <b class="block text-[34px] leading-none font-bold tabular-nums" :class="hi ? 'text-y' : 'text-ink'">{{ v }}</b>
+          <b class="block text-[34px] leading-none font-bold tabular-nums" :class="hi ? 'text-y' : 'text-ink'">{{
+            v
+          }}</b>
           <span class="text-sm text-mute">{{ label }}</span>
         </div>
       </div>
@@ -171,7 +177,9 @@ async function onReset() {
             <tbody>
               <tr v-for="s in recent" :key="s.id">
                 <td data-l="When">{{ when(s.t) }}</td>
-                <td data-l="Mode"><i class="mr-2 inline-block size-2.5" :style="{ background: MODE_COLOR[s.m] }" />{{ s.m }}</td>
+                <td data-l="Mode">
+                  <i class="mr-2 inline-block size-2.5" :style="{ background: MODE_COLOR[s.m] }" />{{ s.m }}
+                </td>
                 <td data-l="Detail">{{ detail(s) }}</td>
                 <td data-l="WPM" class="tabular-nums">{{ s.wpm }}</td>
                 <td data-l="Accuracy" class="tabular-nums">{{ s.acc }}%</td>

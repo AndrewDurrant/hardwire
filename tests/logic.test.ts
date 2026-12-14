@@ -2,12 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { keyInfo, mergeLog, nextLesson, streak, tierIdx, weakKeys } from '@/lib/analysis'
 import { lessonText, practiceText, testChunk } from '@/lib/textgen'
 import { recommend } from '@/lib/recommend'
+import { buildSession, lessonStars } from '@/lib/scoring'
 import { keyFor, fingerHint } from '@/data/keyboard'
 import { LESSONS } from '@/data/lessons'
 import { emptyProfile, type Session, type Stroke } from '@/types'
 
 const sess = (o: Partial<Session> = {}): Session => ({
-  id: Math.random().toString(36), t: Date.now(), m: 'test', sub: '', wpm: 40, raw: 42, acc: 97, dur: 30, n: 100, e: 3, miss: [], ...o,
+  id: Math.random().toString(36),
+  t: Date.now(),
+  m: 'test',
+  sub: '',
+  wpm: 40,
+  raw: 42,
+  acc: 97,
+  dur: 30,
+  n: 100,
+  e: 3,
+  miss: [],
+  ...o,
 })
 
 describe('keyboard', () => {
@@ -23,7 +35,12 @@ describe('keyboard', () => {
 describe('lesson text', () => {
   it('uses only keys learned so far', () => {
     for (let i = 0; i < 15; i++) {
-      const allowed = new Set([...LESSONS.slice(0, i + 1).map((l) => l.k).join(''), ' '])
+      const allowed = new Set([
+        ...LESSONS.slice(0, i + 1)
+          .map((l) => l.k)
+          .join(''),
+        ' ',
+      ])
       const t = lessonText(i)
       expect(t.length).toBeGreaterThanOrEqual(169)
       for (const c of t) expect(allowed.has(c), `lesson ${i} char ${c}`).toBe(true)
@@ -48,7 +65,12 @@ describe('text generation', () => {
 describe('analysis', () => {
   it('folds strokes into key and bigram stats', () => {
     const p = emptyProfile()
-    const log: Stroke[] = [['h', true, 120, ''], ['e', true, 150, 'h'], ['y', false, 200, 'e'], ['\n', true, 90, 'y']]
+    const log: Stroke[] = [
+      ['h', true, 120, ''],
+      ['e', true, 150, 'h'],
+      ['y', false, 200, 'e'],
+      ['\n', true, 90, 'y'],
+    ]
     mergeLog(p, log)
     expect(p.keys.e).toEqual({ n: 1, m: 0, h: 1, t: 150 })
     expect(p.keys.y).toEqual({ n: 1, m: 1, h: 0, t: 0 })
@@ -91,5 +113,41 @@ describe('recommend', () => {
   it('asks for a checkpoint after several runs without a test', () => {
     const s = [sess(), ...Array.from({ length: 6 }, () => sess({ m: 'practice' }))]
     expect(recommend(emptyProfile(), s).title).toBe('Checkpoint test')
+  })
+})
+
+describe('scoring', () => {
+  it('awards stars by accuracy and speed over target', () => {
+    expect(lessonStars(93.9, 50, 10)).toBe(0)
+    expect(lessonStars(99, 9, 10)).toBe(0)
+    expect(lessonStars(95, 12, 10)).toBe(1)
+    expect(lessonStars(97, 12, 10)).toBe(2)
+    expect(lessonStars(98, 18, 10)).toBe(3)
+    expect(lessonStars(98, 17, 10)).toBe(2)
+  })
+  it('builds a session from run totals', () => {
+    const s = buildSession(
+      {
+        mode: 'test',
+        sub: 'words 30s',
+        ms: 30000,
+        correct: 150,
+        typed: 155,
+        strokes: 160,
+        errors: 10,
+        log: [
+          ['e', false, 0, ''],
+          ['e', false, 0, ''],
+          [' ', false, 0, 'e'],
+        ],
+      },
+      1000,
+    )
+    expect(s).toMatchObject({ t: 1000, wpm: 60, raw: 62, acc: 93.8, dur: 30, n: 155, e: 10, miss: ['e', 'space'] })
+  })
+  it('floors very short runs at one second', () => {
+    expect(
+      buildSession({ mode: 'practice', sub: '', ms: 200, correct: 5, typed: 5, strokes: 5, errors: 0, log: [] }).dur,
+    ).toBe(1)
   })
 })
