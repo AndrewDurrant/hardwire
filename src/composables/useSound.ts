@@ -3,7 +3,7 @@ import { createSharedComposable, useEventListener } from '@vueuse/core'
 import { useProgressStore } from '@/stores/progress'
 import { useRunStore } from '@/stores/run'
 import { lessonTarget } from '@/data/lessons'
-import { ensureAudio, getGraph, play, setVolume } from '@/audio/engine'
+import { ensureAudio, getContext, play, setOutput, setVolume } from '@/audio/engine'
 import { setAmbient, stopAmbient } from '@/audio/ambient'
 import { ClickTrack } from '@/audio/clock'
 import { clickBpm } from '@/audio/notes'
@@ -19,7 +19,7 @@ export const useSound = createSharedComposable(function useSound() {
   const progress = useProgressStore()
   const s = computed(() => progress.settings)
   const on = computed(() => !!s.value.sound)
-  const unlocked = () => getGraph()?.ctx.state === 'running'
+  const unlocked = () => getContext()?.state === 'running'
 
   const emit = (e: SoundEvent, at?: number) => play(recipe(s.value.sStyle, e), at)
   const click = new ClickTrack((t, accent) => emit({ type: 'beat', accent }, t))
@@ -57,11 +57,8 @@ export const useSound = createSharedComposable(function useSound() {
     },
   )
 
-  watch(
-    () => [on.value, s.value.vol] as const,
-    ([isOn, vol]) => setVolume(isOn ? vol : 0),
-    { immediate: true },
-  )
+  watch(() => s.value.vol, setVolume, { immediate: true })
+  watch(on, (isOn) => setOutput(isOn), { immediate: true })
 
   const syncAmbient = () => {
     if (on.value && unlocked()) setAmbient(s.value.amb, s.value.ambVol)
@@ -78,8 +75,8 @@ export const useSound = createSharedComposable(function useSound() {
   // Browsers keep audio locked until a user gesture. Wake it on the first one if sound is on.
   const wake = () => {
     if (!on.value || unlocked()) return
-    const g = ensureAudio()
-    void g?.ctx.resume().then(syncAmbient)
+    ensureAudio()
+    void getContext()?.resume().then(syncAmbient)
   }
   useEventListener(document, 'pointerdown', wake)
   useEventListener(document, 'keydown', wake)
@@ -89,11 +86,14 @@ export const useSound = createSharedComposable(function useSound() {
     const next = on.value ? 0 : 1
     progress.setSettings({ sound: next })
     if (next) {
-      const g = ensureAudio()
-      void g?.ctx.resume().then(() => {
-        emit({ type: 'toggleOn' })
-        syncAmbient()
-      })
+      ensureAudio()
+      setOutput(true)
+      void getContext()
+        ?.resume()
+        .then(() => {
+          emit({ type: 'toggleOn' })
+          syncAmbient()
+        })
     }
   }
 

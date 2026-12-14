@@ -97,3 +97,23 @@ describe('recipe', () => {
     expect(notes(3)).toBe(4)
   })
 })
+
+describe('noise loop', () => {
+  it('wraps around without a jump at the seam', async () => {
+    const { noiseBuffer } = await import('@/audio/engine')
+    const ctx = {
+      sampleRate: 8000,
+      createBuffer: (_c: number, len: number) => {
+        const d = new Float32Array(len)
+        return { getChannelData: () => d }
+      },
+    } as unknown as BaseAudioContext
+    for (const color of ['brown', 'pink'] as const) {
+      const d = noiseBuffer(ctx, 2, color).getChannelData(0)
+      let biggest = 0
+      for (let i = 1; i < d.length; i++) biggest = Math.max(biggest, Math.abs(d[i] - d[i - 1]))
+      const seam = Math.abs(d[0] - d[d.length - 1])
+      expect(seam, color).toBeLessThanOrEqual(biggest)
+    }
+  })
+})

@@ -116,17 +116,17 @@ export function recipe(style: SoundStyle, e: SoundEvent): Voice[] {
   // soft
   switch (e.type) {
     case 'hit':
-      return [{ v: 'thock', hz: 180, endHz: 120, level: 0.5, pan: fingerPan(fingerOf(e.ch)) }]
+      return [{ v: 'thock', hz: 220, endHz: 160, level: 0.5, pan: fingerPan(fingerOf(e.ch)) }]
     case 'miss':
-      return [{ v: 'bump', hz: 110, level: e.rejected ? 0.3 : 0.45 }]
+      return [{ v: 'bump', hz: 147, level: e.rejected ? 0.3 : 0.45 }]
     case 'space':
-      return [{ v: 'thock', hz: 150, endHz: 95, level: 0.55, pan: 0 }]
+      return [{ v: 'thock', hz: 190, endHz: 130, level: 0.55, pan: 0 }]
     case 'enter':
-      return [{ v: 'thock', hz: 140, endHz: 90, level: 0.55, pan: 0 }]
+      return [{ v: 'thock', hz: 180, endHz: 120, level: 0.55, pan: 0 }]
     case 'finish':
       return finish(e)
     case 'toggleOn':
-      return [{ v: 'thock', hz: 180, endHz: 120, level: 0.5, pan: 0 }]
+      return [{ v: 'thock', hz: 220, endHz: 160, level: 0.5, pan: 0 }]
   }
   return []
 }
