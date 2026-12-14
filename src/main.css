@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #0a0b10;
+  --color-pan: #11131b;
+  --color-pan2: #171a25;
+  --color-line: #272b3a;
+  --color-ink: #e9ebf3;
+  --color-mute: #7e859c;
+  --color-dim: #4e5468;
+  --color-y: #fcee0a;
+  --color-y-ink: #07080c;
+  --color-c: #00f0ff;
+  --color-m: #ff2a6d;
+  --color-v: #b967ff;
+  --color-g: #3dff9a;
+  --font-ui: 'Chakra Petch', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Angled-corner shapes that give the UI its look. */
+@utility clip-header {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+@utility clip-tab {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+@utility clip-btn {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+@utility clip-panel {
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+}
+@utility wrap {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: max(16px, 4vw);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  *,
+  ::before,
+  ::after {
+    min-width: 0;
+  }
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+  }
+  body {
+    font: 16px/1.55 var(--font-ui);
+    overflow-x: clip;
+    background-image:
+      linear-gradient(rgb(0 240 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(0 240 255 / 0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-c);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply clip-btn min-h-11 border border-line bg-pan2 px-4 py-2 font-semibold hover:border-c;
+  }
+  .btn-pri {
+    @apply border-c bg-c text-[#04060a] hover:bg-[#7ff8ff];
+  }
+  .card {
+    @apply mb-3.5 border border-line bg-pan p-[18px];
+  }
+  .card h3 {
+    @apply mb-2.5 text-xl font-bold leading-tight;
+  }
+  /* finger colours: --fc is read by keys, legend swatches and bars */
+  .f-lp, .f-rp { --fc: var(--color-m); }
+  .f-lr, .f-rr { --fc: var(--color-v); }
+  .f-lm, .f-rm { --fc: var(--color-c); }
+  .f-li, .f-ri { --fc: var(--color-y); }
+  .f-th { --fc: #9aa0b4; }
+}
