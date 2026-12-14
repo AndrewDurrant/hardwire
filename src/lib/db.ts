@@ -1,18 +1,18 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Profile, Session } from '@/types'
 
-interface NetrunDB extends DBSchema {
+interface HardwireDB extends DBSchema {
   profile: { key: string; value: Profile }
   sessions: { key: string; value: Session; indexes: { byTime: number } }
 }
 
-const DB_NAME = 'netrun-typing'
+const DB_NAME = 'hardwire'
 const PROFILE_KEY = 'me'
 
-let dbp: Promise<IDBPDatabase<NetrunDB>> | null = null
+let dbp: Promise<IDBPDatabase<HardwireDB>> | null = null
 
 function db() {
-  dbp ??= openDB<NetrunDB>(DB_NAME, 1, {
+  dbp ??= openDB<HardwireDB>(DB_NAME, 1, {
     upgrade(d) {
       d.createObjectStore('profile')
       d.createObjectStore('sessions', { keyPath: 'id' }).createIndex('byTime', 't')

@@ -33,8 +33,9 @@ const level = computed(() => {
   <header class="clip-header bg-y text-y-ink">
     <div class="wrap flex flex-wrap items-end justify-between gap-x-7 gap-y-3.5 pt-5">
       <div class="pb-4">
-        <h1 class="m-0 text-[clamp(32px,5vw,50px)] leading-[1.05] font-bold tracking-tight">Netrun typing</h1>
-        <p class="mt-1 text-[15px] font-medium">
+        <h1 class="m-0 text-[clamp(32px,5vw,50px)] leading-[1.05] font-bold tracking-tight">Hardwire</h1>
+        <p class="mt-0.5 text-xs font-bold tracking-[0.18em] uppercase">Four on the floor, every day</p>
+        <p class="mt-2 text-[15px] font-medium">
           {{ level ? level.text : 'Unranked. Take the calibration run to set your level.' }}
         </p>
         <div v-if="level" class="mt-2 flex items-center gap-2.5 text-sm font-semibold">

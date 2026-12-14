@@ -1,6 +1,8 @@
-# Netrun typing
+# Hardwire
 
-A cyberpunk touch-typing trainer. Guided lessons row by row, adaptive practice that targets your weakest keys and slowest letter pairs, timed tests, and a code mode with Vue, TypeScript, Go and Python snippets. An on-screen keyboard shows which finger to use; the stats page tracks speed, accuracy and a miss-rate heatmap over time.
+*Four on the floor, every day.*
+
+A cyberpunk touch-typing trainer. Four on the floor: eight fingers on the home row, thumbs on the space bar, practice that keeps time like a kick drum. Guided lessons row by row, adaptive practice that targets your weakest keys and slowest letter pairs, timed tests, and a code mode with Vue, TypeScript, Go and Python snippets. An on-screen keyboard shows which finger to use; the stats page tracks speed, accuracy and a miss-rate heatmap over time.
 
 Built with Vue 3, TypeScript, Vite, Pinia and Tailwind CSS v4. Progress is stored locally in IndexedDB (via `idb`): no account, no server.
 

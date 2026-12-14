@@ -66,7 +66,7 @@ async function copyExport() {
 }
 function downloadExport() {
   const url = URL.createObjectURL(new Blob([json()], { type: 'application/json' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `netrun-typing-${new Date().toISOString().slice(0, 10)}.json` })
+  const a = Object.assign(document.createElement('a'), { href: url, download: `hardwire-${new Date().toISOString().slice(0, 10)}.json` })
   a.click()
   URL.revokeObjectURL(url)
 }
