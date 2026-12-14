@@ -189,9 +189,10 @@ function voice(g: Graph, x: Voice, t: number) {
       const osc = ctx.createOscillator()
       osc.frequency.setValueAtTime(f, t)
       osc.frequency.exponentialRampToValueAtTime(x.endHz * (f / x.hz), t + 0.03)
-      const env = envelope(ctx, t, x.level, 0.003, 0.07)
+      const decay = x.decay ?? 0.07
+      const env = envelope(ctx, t, x.level, 0.003, decay)
       osc.connect(env).connect(out)
-      run(osc, t, t + 0.09)
+      run(osc, t, t + decay + 0.02)
       // faint key click: a few ms of band-passed noise
       const n = ctx.createBufferSource()
       n.buffer = g.white

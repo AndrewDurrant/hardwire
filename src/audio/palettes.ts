@@ -17,7 +17,7 @@ export type SoundEvent =
 
 /** A synth recipe. Levels are 0–1 before master volume. */
 export type Voice =
-  | { v: 'thock'; hz: number; endHz: number; level: number; pan: number }
+  | { v: 'thock'; hz: number; endHz: number; level: number; pan: number; decay?: number }
   | { v: 'pluck'; hz: number; level: number; pan: number; muffle?: boolean }
   | { v: 'bump'; hz: number; level: number }
   | { v: 'kick'; level: number }
@@ -120,9 +120,11 @@ export function recipe(style: SoundStyle, e: SoundEvent): Voice[] {
     case 'miss':
       return [{ v: 'bump', hz: 147, level: e.rejected ? 0.3 : 0.45 }]
     case 'space':
-      return [{ v: 'thock', hz: 190, endHz: 130, level: 0.55, pan: 0 }]
+      // Space is set apart by pitch, not loudness, and ends quickly: a louder space masks the
+      // first letter of the next word (forward masking).
+      return [{ v: 'thock', hz: 190, endHz: 130, level: 0.4, pan: 0, decay: 0.05 }]
     case 'enter':
-      return [{ v: 'thock', hz: 180, endHz: 120, level: 0.55, pan: 0 }]
+      return [{ v: 'thock', hz: 180, endHz: 120, level: 0.4, pan: 0, decay: 0.05 }]
     case 'finish':
       return finish(e)
     case 'toggleOn':

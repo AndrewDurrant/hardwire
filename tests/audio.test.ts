@@ -90,6 +90,13 @@ describe('recipe', () => {
     expect(new Set(lv.slice(0, 3)).size).toBe(1)
   })
 
+  it('soft space is no louder than a letter, so it cannot mask the next word', () => {
+    const [hit] = recipe('soft', { type: 'hit', ch: 'f' })
+    const [space] = recipe('soft', { type: 'space', word: 0 })
+    expect(space.level).toBeLessThanOrEqual(hit.level)
+    expect((space as { decay?: number }).decay).toBeLessThan(0.07)
+  })
+
   it('a lesson pass plays one more note per star', () => {
     const notes = (stars: number) =>
       (recipe('soft', { type: 'finish', pass: true, stars })[0] as { notes: number[] }).notes.length
