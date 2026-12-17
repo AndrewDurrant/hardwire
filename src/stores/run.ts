@@ -28,7 +28,7 @@ export interface Verdict {
 export type RunEvent =
   | { type: 'round' }
   | { type: 'start' }
-  | { type: 'key'; expected: string; ok: boolean; rejected: boolean }
+  | { type: 'key'; expected: string; typed: string; ok: boolean; rejected: boolean }
   | { type: 'countdown'; left: number }
   | { type: 'finish'; result: Session; verdict: Verdict | null; kept: boolean }
 
@@ -192,7 +192,7 @@ export const useRunStore = defineStore('run', () => {
       clearTimeout(flashTimer)
       flashTimer = setTimeout(() => (flash.value = -1), 160)
     }
-    emit({ type: 'key', expected: exp, ok, rejected })
+    emit({ type: 'key', expected: exp, typed: c, ok, rejected })
 
     if (more && target.value.length - pos.value < 90) {
       const add = ' ' + more()

@@ -85,14 +85,17 @@ describe('run events', () => {
     const run = useRunStore()
     run.newRound('practice')
     const events: string[] = []
-    const off = run.onEvent((e) =>
-      events.push(e.type === 'key' ? `key:${e.ok ? 'ok' : e.rejected ? 'rej' : 'bad'}` : e.type),
-    )
+    const typed: string[] = []
+    const off = run.onEvent((e) => {
+      events.push(e.type === 'key' ? `key:${e.ok ? 'ok' : e.rejected ? 'rej' : 'bad'}` : e.type)
+      if (e.type === 'key') typed.push(e.typed)
+    })
     run.type('#')
     for (const c of run.target) run.type(c)
     off()
     expect(events[0]).toBe('start')
     expect(events[1]).toBe('key:rej')
+    expect(typed[0]).toBe('#') // the key actually pressed, so the keyboard can flash it
     expect(events.at(-1)).toBe('finish')
     expect(events.filter((e) => e === 'key:ok')).toHaveLength(run.target.length)
   })

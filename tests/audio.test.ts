@@ -28,7 +28,13 @@ describe('notes', () => {
 
 describe('fromRunEvent', () => {
   it('turns keys into hits, spaces, enters and misses', () => {
-    const key = (expected: string, ok = true, rejected = false) => ({ type: 'key' as const, expected, ok, rejected })
+    const key = (expected: string, ok = true, rejected = false) => ({
+      type: 'key' as const,
+      expected,
+      typed: expected,
+      ok,
+      rejected,
+    })
     expect(fromRunEvent(key('a'), 0)).toEqual({ type: 'hit', ch: 'a' })
     expect(fromRunEvent(key(' '), 3)).toEqual({ type: 'space', word: 3 })
     expect(fromRunEvent(key('\n'), 0)).toEqual({ type: 'enter' })
