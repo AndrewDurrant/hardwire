@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { createSharedComposable, useEventListener } from '@vueuse/core'
 import { useProgressStore } from '@/stores/progress'
 import { useRunStore } from '@/stores/run'
@@ -22,7 +22,36 @@ export const useSound = createSharedComposable(function useSound() {
   const unlocked = () => getContext()?.state === 'running'
 
   const emit = (e: SoundEvent, at?: number) => play(recipe(s.value.sStyle, e), at)
-  const click = new ClickTrack((t, accent) => emit({ type: 'beat', accent }, t))
+  const click = new ClickTrack((t, s) => {
+    emit({ type: 'beat', accent: s === 0 }, t)
+    showStep(t, s)
+  })
+
+  /**
+   * The beat lights. Each beat is scheduled ahead on the audio clock; its light comes on at
+   * that audio time plus the output latency, so you see it when you hear it.
+   */
+  const step = ref(-1)
+  const lightTimers = new Set<ReturnType<typeof setTimeout>>()
+  function showStep(t: number, s: number) {
+    const ctx = getContext()
+    if (!ctx) return
+    const lag = ctx.outputLatency || ctx.baseLatency || 0
+    const id = setTimeout(
+      () => {
+        lightTimers.delete(id)
+        step.value = s
+      },
+      Math.max(0, (t - ctx.currentTime + lag) * 1000),
+    )
+    lightTimers.add(id)
+  }
+  function stopClick() {
+    click.stop()
+    lightTimers.forEach(clearTimeout)
+    lightTimers.clear()
+    step.value = -1
+  }
 
   let words = 0
   /** true until the first correct letter of the current word */
@@ -38,12 +67,12 @@ export const useSound = createSharedComposable(function useSound() {
     if (e.type === 'round') {
       words = 0
       wordStart = true
-      click.stop()
+      stopClick()
       return
     }
     if (!on.value) return
     if (e.type === 'start' && s.value.click) click.start(tempo())
-    if (e.type === 'finish') click.stop()
+    if (e.type === 'finish') stopClick()
     if (e.type === 'countdown' && !s.value.cdTick) return
     const ev = fromRunEvent(e, words)
     if (!ev) return
@@ -76,7 +105,7 @@ export const useSound = createSharedComposable(function useSound() {
   watch(
     () => [on.value, s.value.click],
     () => {
-      if (!on.value || !s.value.click) click.stop()
+      if (!on.value || !s.value.click) stopClick()
     },
   )
 
@@ -107,9 +136,9 @@ export const useSound = createSharedComposable(function useSound() {
 
   onScopeDispose(() => {
     off()
-    click.stop()
+    stopClick()
     stopAmbient()
   })
 
-  return { on, toggle, tempo }
+  return { on, toggle, tempo, step }
 })

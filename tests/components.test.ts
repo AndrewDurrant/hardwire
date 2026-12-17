@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -7,6 +7,7 @@ import { useRunStore } from '@/stores/run'
 import { _resetConnection, clearAll } from '@/lib/db'
 import TrainView from '@/views/TrainView.vue'
 import OptionBar from '@/components/OptionBar.vue'
+import AppHeader from '@/components/AppHeader.vue'
 import { MODE_OPTIONS } from '@/data/options'
 import { DEFAULT_SETTINGS } from '@/types'
 
@@ -102,6 +103,47 @@ describe('TrainView', () => {
     await w.findAll('section button')[5].trigger('click')
     expect(run.meta.lesson).toBe(5)
     expect(w.text()).toContain('Top row: E I')
+    w.unmount()
+  })
+})
+
+describe('AppHeader', () => {
+  it('glitches the tier name one second after a tier-up, and announces it', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const progress = useProgressStore()
+    await progress.load()
+    const session = (wpm: number, id: number) => ({
+      id: String(id),
+      t: id,
+      m: 'test' as const,
+      sub: '30s',
+      wpm,
+      raw: wpm,
+      acc: 98,
+      dur: 30,
+      n: 100,
+      e: 2,
+      miss: [],
+    })
+    progress.sessions.push(session(25, 1)) // Street runner
+    vi.useFakeTimers()
+    const w = mount(AppHeader, { global: { plugins: [pinia], stubs: { RouterLink: true, SoundToggle: true } } })
+    const tier = () => w.find('.tier')
+    expect(tier().text()).toBe('Street runner')
+
+    progress.sessions.splice(0, 1, session(40, 2)) // Netrunner
+    await w.vm.$nextTick()
+    expect(tier().classes()).not.toContain('glitch')
+    vi.advanceTimersByTime(1000)
+    await w.vm.$nextTick()
+    expect(tier().classes()).toContain('glitch')
+    expect(tier().text()).toBe('Netrunner')
+    expect(w.find('[role=status]').text()).toBe('New tier: Netrunner')
+    vi.advanceTimersByTime(700)
+    await w.vm.$nextTick()
+    expect(tier().classes()).not.toContain('glitch')
+    vi.useRealTimers()
     w.unmount()
   })
 })

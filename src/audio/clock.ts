@@ -11,7 +11,8 @@ export class ClickTrack {
   private beat = 0
   private bpm = 100
 
-  constructor(private onBeat: (time: number, accent: boolean) => void) {}
+  /** `step` is the beat in the bar, 0–3; step 0 is the accent. */
+  constructor(private onBeat: (time: number, step: number) => void) {}
 
   get running() {
     return this.timer !== undefined
@@ -41,7 +42,7 @@ export class ClickTrack {
     const g = getGraph()
     if (!g) return this.stop()
     while (this.next < g.ctx.currentTime + 0.1) {
-      this.onBeat(this.next, this.beat % 4 === 0)
+      this.onBeat(this.next, this.beat % 4)
       this.beat++
       this.next += 60 / this.bpm
     }
