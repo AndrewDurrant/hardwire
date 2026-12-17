@@ -5,7 +5,7 @@ import { FINGER_MIDI, MINOR_9, PENTATONIC_LOW, fingerPan, hz } from './notes'
 
 /** Something the player should hear, independent of how it sounds. */
 export type SoundEvent =
-  | { type: 'hit'; ch: string }
+  | { type: 'hit'; ch: string; first?: boolean }
   | { type: 'miss'; ch: string; rejected: boolean }
   | { type: 'space'; word: number }
   | { type: 'enter' }
@@ -45,6 +45,9 @@ export function fromRunEvent(e: RunEvent, word: number): SoundEvent | null {
   }
 }
 
+/** The first letter of a word plays about 1.5 dB louder, a small downbeat for each word. */
+export const WORD_ACCENT = 1.19
+
 const fingerOf = (ch: string) => FINGER[keyFor(ch).k] ?? 'th'
 
 function finish(e: { pass: boolean | null; stars: number }, sweep = false): Voice[] {
@@ -71,12 +74,13 @@ const shared = (e: SoundEvent): Voice[] | null => {
 export function recipe(style: SoundStyle, e: SoundEvent): Voice[] {
   const common = shared(e)
   if (common) return common
+  const lift = e.type === 'hit' && e.first ? WORD_ACCENT : 1
 
   if (style === 'melodic') {
     switch (e.type) {
       case 'hit': {
         const f = fingerOf(e.ch)
-        return [{ v: 'pluck', hz: hz(FINGER_MIDI[f]), level: 0.4, pan: fingerPan(f) }]
+        return [{ v: 'pluck', hz: hz(FINGER_MIDI[f]), level: 0.4 * lift, pan: fingerPan(f) }]
       }
       case 'miss': {
         const f = fingerOf(e.ch)
@@ -97,7 +101,7 @@ export function recipe(style: SoundStyle, e: SoundEvent): Voice[] {
     switch (e.type) {
       case 'hit': {
         const f = fingerOf(e.ch)
-        return [{ v: 'metal', hz: 700, level: 0.22, pan: fingerPan(f) }]
+        return [{ v: 'metal', hz: 700, level: 0.22 * lift, pan: fingerPan(f) }]
       }
       case 'miss':
         return [{ v: 'thud', level: e.rejected ? 0.28 : 0.4 }]
@@ -116,7 +120,7 @@ export function recipe(style: SoundStyle, e: SoundEvent): Voice[] {
   // soft
   switch (e.type) {
     case 'hit':
-      return [{ v: 'thock', hz: 220, endHz: 160, level: 0.5, pan: fingerPan(fingerOf(e.ch)) }]
+      return [{ v: 'thock', hz: 220, endHz: 160, level: 0.5 * lift, pan: fingerPan(fingerOf(e.ch)) }]
     case 'miss':
       return [{ v: 'bump', hz: 147, level: e.rejected ? 0.3 : 0.45 }]
     case 'space':

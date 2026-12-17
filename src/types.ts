@@ -26,6 +26,8 @@ export interface Settings {
   /** master volume 0–1 */
   vol: number
   missSnd: 0 | 1
+  /** lift the first letter of each word a little, like a downbeat */
+  accent: 0 | 1
   /** soft tick in the last five seconds of a timed test */
   cdTick: 0 | 1
   click: 0 | 1
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sStyle: 'soft',
   vol: 0.6,
   missSnd: 1,
+  accent: 1,
   cdTick: 1,
   click: 0,
   clickAdj: 1,

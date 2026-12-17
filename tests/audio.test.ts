@@ -97,6 +97,16 @@ describe('recipe', () => {
     expect((space as { decay?: number }).decay).toBeLessThan(0.07)
   })
 
+  it('the first letter of a word is lifted about 1.5 dB in every style', () => {
+    for (const style of ['soft', 'melodic', 'machine'] as const) {
+      const [plain] = recipe(style, { type: 'hit', ch: 'f' }) as { level: number }[]
+      const [first] = recipe(style, { type: 'hit', ch: 'f', first: true }) as { level: number }[]
+      const db = 20 * Math.log10(first.level / plain.level)
+      expect(db).toBeGreaterThan(1.2)
+      expect(db).toBeLessThan(1.8)
+    }
+  })
+
   it('a lesson pass plays one more note per star', () => {
     const notes = (stars: number) =>
       (recipe('soft', { type: 'finish', pass: true, stars })[0] as { notes: number[] }).notes.length

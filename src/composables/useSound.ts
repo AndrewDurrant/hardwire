@@ -25,6 +25,8 @@ export const useSound = createSharedComposable(function useSound() {
   const click = new ClickTrack((t, accent) => emit({ type: 'beat', accent }, t))
 
   let words = 0
+  /** true until the first correct letter of the current word */
+  let wordStart = true
 
   const tempo = () => {
     const wpm =
@@ -35,6 +37,7 @@ export const useSound = createSharedComposable(function useSound() {
   const off = run.onEvent((e) => {
     if (e.type === 'round') {
       words = 0
+      wordStart = true
       click.stop()
       return
     }
@@ -46,6 +49,11 @@ export const useSound = createSharedComposable(function useSound() {
     if (!ev) return
     if (ev.type === 'miss' && !s.value.missSnd) return
     if (ev.type === 'space') words++
+    if (ev.type === 'space' || ev.type === 'enter') wordStart = true
+    if (ev.type === 'hit') {
+      if (wordStart && s.value.accent) ev.first = true
+      wordStart = false
+    }
     emit(ev)
   })
 
