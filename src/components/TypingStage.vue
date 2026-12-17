@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import { useRunStore } from '@/stores/run'
 import { useGo } from '@/composables/useGo'
 import { useTypingInput } from '@/composables/useTypingInput'
@@ -25,15 +26,49 @@ function goNext() {
   if (run.nextUp) go(run.nextUp.action)
 }
 
-// Keep the cursor's line in view: first line for prose, a few lines of context for code.
+/**
+ * One caret that glides from letter to letter. It only moves with transform (no layout work).
+ * It glides at most 80 ms, and faster when keys come faster, so it never trails your typing.
+ * A move to another line snaps: a long diagonal sweep would pull the eye away from the text.
+ */
+const GLIDE_MS = 80
+const caret = reactive({ x: 0, y: 0, w: 0, h: 0, ms: 0, ready: false })
+const idle = ref(true)
+let lastMove = 0
+let idleTimer: ReturnType<typeof setTimeout> | undefined
+
+function charAt(i: number) {
+  return i < chars.value.length ? (txt.value?.children[i] as HTMLElement | undefined) : undefined
+}
+
+function place(snap: boolean) {
+  const el = charAt(run.pos)
+  if (!el) return
+  const t = performance.now()
+  const sameLine = el.offsetTop === caret.y
+  caret.ms = snap || !sameLine || !caret.ready ? 0 : Math.min(GLIDE_MS, Math.max(0, (t - lastMove) * 0.7))
+  caret.x = el.offsetLeft
+  caret.y = el.offsetTop
+  caret.w = el.offsetWidth
+  caret.h = el.offsetHeight
+  caret.ready = true
+  lastMove = t
+  // solid while typing, blinking once you pause
+  idle.value = false
+  clearTimeout(idleTimer)
+  idleTimer = setTimeout(() => (idle.value = true), 600)
+}
+
+// Keep the cursor's line in view (first line for prose, a few lines of context for code), then move the caret.
 watch(
   () => run.pos,
   async () => {
     await nextTick()
-    const el = txt.value?.children[run.pos] as HTMLElement | undefined
+    const el = charAt(run.pos)
     if (!txt.value || !el) return
     const lh = parseFloat(getComputedStyle(txt.value).lineHeight) || 30
     txt.value.scrollTop = Math.max(0, el.offsetTop - lh * (run.code ? 4 : 1))
+    place(false)
   },
   { flush: 'post' },
 )
@@ -42,10 +77,16 @@ watch(
   () => run.round,
   () => {
     if (txt.value) txt.value.scrollTop = 0
+    place(true)
     if (matchMedia('(pointer: fine)').matches) focus()
   },
-  { flush: 'post' },
+  { flush: 'post', immediate: true },
 )
+
+// Text reflows when the window resizes or the web font arrives: re-measure without gliding.
+useResizeObserver(txt, () => place(true))
+void document.fonts?.ready.then(() => place(true))
+onBeforeUnmount(() => clearTimeout(idleTimer))
 
 const input = useTypingInput(cap, { onNext: goNext })
 function onFocus() {
@@ -63,8 +104,8 @@ function onFocus() {
     @click="focus"
   >
     <div
-      class="absolute top-0 left-0 h-[3px] bg-c transition-[width] duration-150"
-      :style="{ width: run.progressPct + '%' }"
+      class="absolute top-0 left-0 h-[3px] w-full origin-left bg-c transition-transform duration-150"
+      :style="{ transform: `scaleX(${run.progressPct / 100})` }"
     />
     <div ref="txt" class="txt" :class="{ code: run.code }" aria-label="Text to type">
       <span
@@ -73,6 +114,18 @@ function onFocus() {
         :class="[baseCls(ch), run.marks[i], { cur: i === run.pos && !run.done, miss: i === run.flash }]"
         >{{ ch }}</span
       >
+      <div
+        v-show="caret.ready && !run.done"
+        class="caret"
+        :class="{ idle }"
+        aria-hidden="true"
+        :style="{
+          width: caret.w + 'px',
+          height: caret.h + 'px',
+          transform: `translate3d(${caret.x}px, ${caret.y}px, 0)`,
+          transitionDuration: caret.ms + 'ms',
+        }"
+      />
     </div>
     <textarea
       ref="cap"
@@ -153,9 +206,25 @@ function onFocus() {
   color: var(--color-m);
   opacity: 1;
 }
-.txt .cur {
-  box-shadow: inset 2px 0 0 var(--color-c);
+.caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
   background: rgb(0 240 255 / 0.13);
+  transition-property: transform;
+  /* ease-out: starts fast, settles gently */
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+.caret::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--color-c);
+}
+.caret.idle::before {
   animation: blink 1s step-end infinite;
 }
 .txt .miss {
@@ -164,7 +233,7 @@ function onFocus() {
 }
 @keyframes blink {
   50% {
-    box-shadow: inset 2px 0 0 transparent;
+    opacity: 0;
   }
 }
 </style>

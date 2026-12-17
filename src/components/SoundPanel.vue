@@ -49,6 +49,9 @@ const slider = (key: 'vol' | 'ambVol', e: Event) => set(key, +(e.target as HTMLI
       <span v-if="s.click">Click track: {{ tempo() }} BPM, two keystrokes per beat</span>
     </div>
     <p v-if="s.amb !== 'off'" class="mb-3 text-sm text-mute">{{ AMBIENT_NOTES[s.amb] }}</p>
+    <p class="mb-3 text-sm text-dim">
+      For the tightest feel, use wired headphones or speakers: Bluetooth delays every sound.
+    </p>
   </section>
 </template>
 
