@@ -39,6 +39,10 @@ Off by default; the speaker button in the header turns it on. Everything is synt
 - **Click track**: a metronome at your speed, two keystrokes per beat (50 wpm = 125 BPM).
 - **Background**: pink or brown noise, or an experimental 10 Hz alpha binaural beat, each with an honest note about the evidence.
 
+## Offline
+
+Hardwire is a Progressive Web App: after the first visit it installs (browser menu → Install) and runs with no connection. `vite-plugin-pwa` generates a Workbox service worker that precaches the whole build, about 300 KB. When a new version is deployed, a small prompt offers to reload, and only between runs, never mid-typing.
+
 ## Deploying
 
 The build uses a relative base path and hash routing, so `dist/` runs from any URL with no server rewrites. Pushing to `main` builds and deploys to GitHub Pages through `.github/workflows/deploy.yml` (set Pages → Source to "GitHub Actions" in the repo settings).

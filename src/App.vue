@@ -2,6 +2,7 @@
 import AppHeader from './components/AppHeader.vue'
 import NextUp from './components/NextUp.vue'
 import AppFooter from './components/AppFooter.vue'
+import UpdatePrompt from './components/UpdatePrompt.vue'
 import { useSound } from './composables/useSound'
 
 useSound()
@@ -12,4 +13,5 @@ useSound()
   <NextUp />
   <RouterView />
   <AppFooter />
+  <UpdatePrompt />
 </template>
