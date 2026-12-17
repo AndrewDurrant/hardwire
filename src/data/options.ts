@@ -134,14 +134,6 @@ export const SOUND_OPTIONS: OptionGroup[] = [
     ],
   },
   {
-    key: 'accent',
-    label: 'Word accent',
-    values: [
-      [1, 'On'],
-      [0, 'Off'],
-    ],
-  },
-  {
     key: 'missSnd',
     label: 'Mistake sound',
     values: [

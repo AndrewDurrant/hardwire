@@ -51,7 +51,7 @@ export const useSound = createSharedComposable(function useSound() {
     if (ev.type === 'space') words++
     if (ev.type === 'space' || ev.type === 'enter') wordStart = true
     if (ev.type === 'hit') {
-      if (wordStart && s.value.accent) ev.first = true
+      if (wordStart) ev.first = true
       wordStart = false
     }
     emit(ev)
