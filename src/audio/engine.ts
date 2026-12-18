@@ -30,6 +30,28 @@ export interface Graph {
 
 const SHELF_CUT_DB = -9
 
+/**
+ * Listening-test switches, for finding by ear what a measurement can't. Only the dev server
+ * reads them (from localStorage); production always uses these defaults.
+ */
+export interface AudioDebug {
+  click: 'noise' | 'tick' | 'off'
+  shelf: boolean
+  keysLimiter: boolean
+  safety: boolean
+  drift: boolean
+}
+export const DEBUG_DEFAULTS: AudioDebug = { click: 'noise', shelf: true, keysLimiter: true, safety: true, drift: true }
+export const DEBUG_KEY = 'hardwire-audio-debug'
+export const debug: AudioDebug = { ...DEBUG_DEFAULTS }
+if (import.meta.env.DEV && typeof localStorage !== 'undefined') {
+  try {
+    Object.assign(debug, JSON.parse(localStorage.getItem(DEBUG_KEY) ?? '{}'))
+  } catch {
+    /* ignore a malformed value */
+  }
+}
+
 /** Build the graph on any context: the live AudioContext, or an OfflineAudioContext in tests. */
 export function buildGraph(ctx: BaseAudioContext): Graph {
   const keys = ctx.createGain()
@@ -63,9 +85,12 @@ export function buildGraph(ctx: BaseAudioContext): Graph {
   safety.attack.value = 0.001
   safety.release.value = 0.1
 
-  keys.connect(lp).connect(shelf).connect(keysLimiter).connect(out)
+  keys.connect(lp).connect(shelf)
+  if (debug.keysLimiter) shelf.connect(keysLimiter).connect(out)
+  else shelf.connect(out)
   background.connect(bgLp).connect(out)
-  out.connect(safety).connect(ctx.destination)
+  if (debug.safety) out.connect(safety).connect(ctx.destination)
+  else out.connect(ctx.destination)
   return { ctx, keys, shelf, background, out, white: noiseBuffer(ctx, 0.5, 'white') }
 }
 
@@ -107,7 +132,7 @@ export function setOutput(on: boolean) {
 
 /** Make room in the low end for a background layer (smoothly, over about half a second). */
 export function setBackgroundActive(on: boolean, g: Graph | null = graph) {
-  if (g) g.shelf.gain.setTargetAtTime(on ? SHELF_CUT_DB : 0, g.ctx.currentTime, 0.15)
+  if (g) g.shelf.gain.setTargetAtTime(on && debug.shelf ? SHELF_CUT_DB : 0, g.ctx.currentTime, 0.15)
 }
 
 /**
@@ -193,6 +218,15 @@ function voice(g: Graph, x: Voice, t: number) {
       const env = envelope(ctx, t, x.level, 0.003, decay)
       osc.connect(env).connect(out)
       run(osc, t, t + decay + 0.02)
+      if (debug.click === 'off') return
+      if (debug.click === 'tick') {
+        // a tiny pure tick, above the background's 1.2 kHz ceiling
+        const tick = ctx.createOscillator()
+        tick.frequency.value = 2400
+        tick.connect(envelope(ctx, t, x.level * 0.06, 0.0005, 0.006)).connect(out)
+        run(tick, t, t + 0.012)
+        return
+      }
       // faint key click: a few ms of band-passed noise
       const n = ctx.createBufferSource()
       n.buffer = g.white

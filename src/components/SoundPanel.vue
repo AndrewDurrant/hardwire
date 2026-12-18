@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import type { Settings } from '@/types'
 import { useProgressStore } from '@/stores/progress'
 import { useSound } from '@/composables/useSound'
 import { AMBIENT_NOTES, SOUND_OPTIONS } from '@/data/options'
 import OptionBar from './OptionBar.vue'
+
+// Listening-test switches: dev server only (the import is dropped from production builds).
+const DevAudioPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('./DevAudioPanel.vue')) : null
 
 const progress = useProgressStore()
 const { tempo } = useSound()
@@ -52,6 +55,7 @@ const slider = (key: 'vol' | 'ambVol', e: Event) => set(key, +(e.target as HTMLI
     <p class="mb-3 text-sm text-dim">
       For the tightest feel, use wired headphones or speakers: Bluetooth delays every sound.
     </p>
+    <DevAudioPanel v-if="DevAudioPanel" />
   </section>
 </template>
 

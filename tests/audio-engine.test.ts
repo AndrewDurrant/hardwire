@@ -50,6 +50,23 @@ afterEach(async () => {
 })
 
 describe('engine', () => {
+  it('listening-test click switch: noise, pure tick or no click', async () => {
+    const { debug, ensureAudio, play } = await import('@/audio/engine')
+    const { recipe } = await import('@/audio/palettes')
+    ensureAudio()
+    const hit = () => {
+      calls.length = 0
+      play(recipe('soft', { type: 'hit', ch: 'a' }))
+      return [...calls]
+    }
+    expect(hit()).toEqual(['start:Oscillator', 'start:BufferSource'])
+    debug.click = 'tick'
+    expect(hit()).toEqual(['start:Oscillator', 'start:Oscillator'])
+    debug.click = 'off'
+    expect(hit()).toEqual(['start:Oscillator'])
+    debug.click = 'noise'
+  })
+
   it('builds every voice without throwing', async () => {
     const { play } = await import('@/audio/engine')
     const { recipe } = await import('@/audio/palettes')

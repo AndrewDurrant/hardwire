@@ -1,5 +1,5 @@
 import type { Ambient } from '@/types'
-import { ensureAudio, noiseBuffer, setBackgroundActive, type Graph } from './engine'
+import { debug, ensureAudio, noiseBuffer, setBackgroundActive, type Graph } from './engine'
 
 /**
  * The optional background layer: pink or brown noise, or an experimental 10 Hz alpha binaural
@@ -102,7 +102,7 @@ export function setAmbient(kind: Ambient, volume: number) {
   if (!g) return
   if (current && current.kind === kind) return setLevel(current, g, volume)
   stopAmbient()
-  if (kind !== 'off') current = startLayer(g, kind, volume)
+  if (kind !== 'off') current = startLayer(g, kind, volume, debug.drift)
 }
 
 export function stopAmbient() {
