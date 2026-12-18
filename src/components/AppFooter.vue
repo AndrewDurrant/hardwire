@@ -14,6 +14,16 @@ const progress = useProgressStore()
         }}
       </span>
       <span>Esc: new text · Enter after a run: next up · Ctrl+Backspace: delete word</span>
+      <span>
+        Built by
+        <a
+          href="https://www.andrewdurrant.com/"
+          target="_blank"
+          rel="noopener"
+          class="text-ink underline decoration-line underline-offset-3 hover:text-y hover:decoration-y"
+          >Andrew Durrant</a
+        >
+      </span>
     </div>
   </footer>
 </template>
